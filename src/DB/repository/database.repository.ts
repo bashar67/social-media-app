@@ -1,3 +1,4 @@
+import { DeleteResult, Types, UpdateWriteOpResult } from "mongoose";
 import { Require_id } from "mongoose";
 import {
   PopulateOptions,
@@ -26,6 +27,14 @@ export abstract class DatabaseRepository<TDocument> {
     return await this.model.create(data, options);
   }
 
+  async insertMany({
+    data,
+  }: {
+    data: DeepPartial<ApplyBasicCreateCasting<Require_id<TDocument>>>[];
+  }): Promise<HydratedDocument<TDocument>[]> {
+    return (await this.model.insertMany(data)) as HydratedDocument<TDocument>[];
+  }
+
   async findOne({
     filter,
     select,
@@ -42,6 +51,98 @@ export abstract class DatabaseRepository<TDocument> {
 
     return await doc.exec();
   }
+  async find({
+    filter,
+    select,
+    options,
+  }: {
+    filter?: QueryFilter<TDocument>;
+    select?: ProjectionType<TDocument> | null;
+    options?: QueryOptions | null;
+  }) {
+    const doc = this.model.find(filter).select(select || "");
+    if (options?.populate) {
+      doc.populate(options.populate as PopulateOptions[]);
+    }
+    if (options?.limit) {
+      doc.limit(options?.limit);
+    }
+    if (options?.skip) {
+      doc.skip(options?.skip);
+    }
+
+    return await doc.exec();
+  }
+
+  async paginate({
+    filter = {},
+    select = {},
+    options = {},
+    page = 1,
+    size = 5,
+  }: {
+    filter?: QueryFilter<TDocument>;
+    select?: ProjectionType<TDocument> | undefined;
+    options?: QueryOptions<TDocument> | undefined;
+    page?: number;
+    size?: number;
+  }) {
+    let docsCount: number | undefined = undefined;
+    let pagesCount: number | undefined = undefined;
+    page = Math.floor(page < 1 ? 1 : page);
+    options.limit = Math.floor(size < 1 ? 5 : size);
+    options.skip = (page - 1) * options.limit;
+
+    docsCount = await this.model.countDocuments(filter);
+    pagesCount = Math.ceil(docsCount / options.limit);
+
+    const results = await this.find({ filter, select, options });
+
+    return await {
+      docsCount,
+      pagesCount,
+      limit: options.limit,
+      currentPage: page,
+      results,
+    };
+  }
+
+  async findOneAndUpdate({
+    filter,
+    update,
+    options,
+  }: {
+    filter: QueryFilter<TDocument>;
+    update: UpdateQuery<TDocument>;
+    options?: QueryOptions | null;
+  }) {
+    const doc = this.model.findOneAndUpdate(filter, update, {
+      new: true,
+      ...options,
+    });
+    if (options?.populate) {
+      doc.populate(options.populate as PopulateOptions[]);
+    }
+
+    return await doc.exec();
+  }
+
+  async findById({
+    id,
+    select,
+    options,
+  }: {
+    id: Types.ObjectId;
+    select?: ProjectionType<TDocument> | null;
+    options?: QueryOptions | null;
+  }) {
+    const doc = this.model.findOne(id).select(select || "");
+    if (options?.populate) {
+      doc.populate(options.populate as PopulateOptions[]);
+    }
+
+    return await doc.exec();
+  }
 
   async updateOne({
     filter,
@@ -51,11 +152,34 @@ export abstract class DatabaseRepository<TDocument> {
     filter: QueryFilter<TDocument>;
     update: UpdateQuery<TDocument>;
     options?: MongooseUpdateQueryOptions<TDocument> | null;
-  }) {
+  }): Promise<UpdateWriteOpResult> {
     return await this.model.updateOne(
       filter,
       { ...update, $inc: { __v: 1 } },
       options
     );
+  }
+
+  async deleteOne({
+    filter,
+  }: {
+    filter: QueryFilter<TDocument>;
+  }): Promise<DeleteResult> {
+    return await this.model.deleteOne(filter);
+  }
+
+  async deleteMany({
+    filter,
+  }: {
+    filter: QueryFilter<TDocument>;
+  }): Promise<DeleteResult> {
+    return await this.model.deleteMany(filter);
+  }
+  async findOneAndDelete({
+    filter,
+  }: {
+    filter: QueryFilter<TDocument>;
+  }): Promise<HydratedDocument<TDocument> | null> {
+    return await this.model.findOneAndDelete(filter);
   }
 }

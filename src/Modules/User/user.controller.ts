@@ -8,8 +8,13 @@ import {
   filleValidation,
   StorageEnum,
 } from "../../Utils/multer/cloud.multer";
+import * as userValidation from "./user.validation";
+import { validation } from "../../Middlewares/validation.middleware";
+import chatRouter from "../Chat/chat.controller";
 
 const router: Router = Router();
+
+router.use("/:userId/chat", chatRouter);
 
 router.get(
   "/get-profile",
@@ -20,7 +25,20 @@ router.get(
 router.post(
   "/logout",
   authentication(TokenTypeEnum.ACCESS, [RoleEnum.USER]),
+  validation(userValidation.logoutSchema),
   userService.logout
+);
+router.post(
+  "/:userId/friend-request",
+  authentication(TokenTypeEnum.ACCESS, [RoleEnum.USER]),
+  validation(userValidation.sendFriendReqSchema),
+  userService.sendFriendRequest
+);
+router.patch(
+  "/:requestId/accept",
+  authentication(TokenTypeEnum.ACCESS, [RoleEnum.USER]),
+  validation(userValidation.acceptFriendReqSchema),
+  userService.acceptFriendRequest
 );
 
 router.patch(

@@ -1,4 +1,8 @@
 import {
+  DeleteObjectCommand,
+  DeleteObjectCommandOutput,
+  DeleteObjectsCommand,
+  DeleteObjectsCommandOutput,
   GetObjectAclCommand,
   GetObjectCommand,
   ObjectCannedACL,
@@ -215,4 +219,43 @@ export const createGetPresignedUrl = async ({
   }
 
   return url;
+};
+
+export const deleteFile = async ({
+  Bucket = process.env.AWS_BUCKET_NAME as string,
+  Key,
+}: {
+  Bucket?: string;
+  Key: string;
+}): Promise<DeleteObjectCommandOutput> => {
+  const command = new DeleteObjectCommand({
+    Bucket,
+    Key,
+  });
+
+  return await s3Config().send(command);
+};
+
+export const deleteFiles = async ({
+  Bucket = process.env.AWS_BUCKET_NAME as string,
+  urls,
+  Quiet = false,
+}: {
+  Bucket?: string;
+  urls: string[];
+  Quiet?: boolean;
+}): Promise<DeleteObjectCommandOutput> => {
+  const Objects = urls.map((url) => {
+    return { Key: url };
+  });
+
+  const command = new DeleteObjectsCommand({
+    Bucket,
+    Delete: {
+      Objects,
+      Quiet,
+    },
+  });
+
+  return await s3Config().send(command);
 };

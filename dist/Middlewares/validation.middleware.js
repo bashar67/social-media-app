@@ -34,6 +34,7 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.generalFields = exports.validation = void 0;
+const mongoose_1 = require("mongoose");
 const z = __importStar(require("zod"));
 const validation = (schema) => {
     return (req, res, next) => {
@@ -65,4 +66,26 @@ exports.generalFields = {
     password: z.string(),
     confirmPassword: z.string(),
     otp: z.string().regex(/^\d{6}$/, { message: "OTP must be a 6-digit number" }),
+    file: function (mimetype) {
+        return z
+            .strictObject({
+            fieldname: z.string(),
+            originalname: z.string(),
+            encoding: z.string(),
+            mimetype: z.enum(mimetype),
+            size: z.number(),
+            buffer: z.any().optional(),
+            path: z.string().optional(),
+        })
+            .refine((data) => {
+            return data.buffer || data.path;
+        }, {
+            error: "Please provide a file ",
+        });
+    },
+    id: z.string().refine((data) => {
+        return mongoose_1.Types.ObjectId.isValid(data);
+    }, {
+        error: "Invalid id",
+    }),
 };

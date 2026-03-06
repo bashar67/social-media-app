@@ -7,14 +7,23 @@ import path from "node:path";
 import { config } from "dotenv";
 import authRouter from "./Modules/Auth/auth.controller";
 import userRouter from "./Modules/User/user.controller";
+import postRouter from "./Modules/Post/post.controller";
+import chatRouter from "./Modules/Chat/chat.controller";
 import {
   BadRequestException,
   globalErrorHandler,
 } from "./Utils/Response/error.response";
 import connectDB from "./DB/connection";
-import { createGetPresignedUrl, getFile } from "./Utils/multer/s3.config";
+import {
+  createGetPresignedUrl,
+  deleteFile,
+  deleteFiles,
+  getFile,
+} from "./Utils/multer/s3.config";
 import { promisify } from "node:util";
 import { pipeline } from "node:stream";
+
+import { initializeSocketServer } from "./Modules/gateway/gateway";
 
 const createS3WriteStreamPipe = promisify(pipeline);
 
@@ -83,8 +92,29 @@ export const bootstrap = async () => {
     return res.status(200).json({ message: "done", url });
   });
 
+  //! delete single file
+  app.get("/test-s3", async (req: Request, res: Response) => {
+    const { Key } = req.query as { Key: string };
+
+    const results = await deleteFile({ Key: Key as string });
+    return res.status(200).json({ message: "done", results });
+  });
+
+  //! delete Multi files
+  app.get("/test", async (req: Request, res: Response) => {
+    const results = await deleteFiles({
+      urls: [
+        "SOCIAL_MEDIA_APP/users/69f1jpweosa324325nj675/728d8d4f-453q-q14f-7492c5c19716-presigned-fille3.jpeg",
+        "SOCIAL_MEDIA_APP/users/69f1jpweosa324325nj675/728d8d4f-453q-q14f-7492c5c19716-presigned-fille3.jpeg",
+      ],
+    });
+    return res.status(200).json({ message: "done", results });
+  });
+
   app.use("/api/v1/auth", authRouter);
   app.use("/api/v1/user", userRouter);
+  app.use("/api/v1/post", postRouter);
+  app.use("/api/v1/chat", chatRouter);
 
   app.get("/", (req: Request, res: Response) => {
     res.status(200).json({ message: "hello world!" });
@@ -96,7 +126,10 @@ export const bootstrap = async () => {
 
   app.use(globalErrorHandler);
 
-  app.listen(PORT, () => {
+  const httpServer = app.listen(PORT, () => {
     console.log(`Server is running at http://localhost:${PORT}`);
   });
+
+  initializeSocketServer(httpServer);
+  console.log("socket initialized");
 };

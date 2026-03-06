@@ -24,9 +24,9 @@ class AuthenticationService {
                 {
                     username,
                     email,
-                    password: await (0, hash_1.generateHash)(password),
+                    password,
                     confirmEmailOTP: {
-                        code: await (0, hash_1.generateHash)(otp),
+                        code: `${otp}`,
                         createdAt: new Date(Date.now() + Number(process.env.OTP_EXPIRATION_MS)),
                     },
                 },

@@ -1,4 +1,5 @@
 import { NextFunction, Request, Response } from "express";
+import { Types } from "mongoose";
 import { ZodError, ZodType } from "zod";
 import * as z from "zod";
 
@@ -38,4 +39,32 @@ export const generalFields = {
   password: z.string(),
   confirmPassword: z.string(),
   otp: z.string().regex(/^\d{6}$/, { message: "OTP must be a 6-digit number" }),
+  file: function (mimetype: string[]) {
+    return z
+      .strictObject({
+        fieldname: z.string(),
+        originalname: z.string(),
+        encoding: z.string(),
+        mimetype: z.enum(mimetype),
+        size: z.number(),
+        buffer: z.any().optional(),
+        path: z.string().optional(),
+      })
+      .refine(
+        (data) => {
+          return data.buffer || data.path;
+        },
+        {
+          error: "Please provide a file ",
+        }
+      );
+  },
+  id: z.string().refine(
+    (data) => {
+      return Types.ObjectId.isValid(data);
+    },
+    {
+      error: "Invalid id",
+    }
+  ),
 };

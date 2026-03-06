@@ -1,0 +1,35 @@
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.createChatGroupSchema = exports.getGroupChatSchema = exports.getChatValidationSchema = void 0;
+const zod_1 = __importDefault(require("zod"));
+const validation_middleware_1 = require("../../Middlewares/validation.middleware");
+exports.getChatValidationSchema = {
+    params: zod_1.default.strictObject({
+        userId: validation_middleware_1.generalFields.id,
+    }),
+};
+exports.getGroupChatSchema = {
+    params: zod_1.default.strictObject({
+        groupId: validation_middleware_1.generalFields.id,
+    }),
+};
+exports.createChatGroupSchema = {
+    body: zod_1.default
+        .strictObject({
+        participants: zod_1.default.array(validation_middleware_1.generalFields.id).min(1),
+        group: zod_1.default.string().min(1),
+    })
+        .superRefine((data, ctx) => {
+        if (data.participants?.length &&
+            data.participants.length !== [...new Set(data.participants)].length) {
+            ctx.addIssue({
+                code: "custom",
+                path: ["participants"],
+                message: "Duplicate participants are not allowed",
+            });
+        }
+    }),
+};

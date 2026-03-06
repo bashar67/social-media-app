@@ -1,0 +1,15 @@
+import { Server } from "socket.io";
+import { AuthSocket } from "../gateway/gateway.dto";
+import { ChatEvents } from "./chat.events";
+
+export class ChatGateway {
+  private _chatEvents = new ChatEvents();
+  constructor() {}
+
+  register = (socket: AuthSocket, io: Server) => {
+    this._chatEvents.sayHi(socket, io);
+    this._chatEvents.sendMessage(socket, io);
+    this._chatEvents.joinRoom(socket, io);
+    this._chatEvents.sendGroupMessage(socket, io);
+  };
+}
